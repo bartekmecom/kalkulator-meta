@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KalkulatorMeta — Twoje centrum Meta Ads</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080810; --bg2: #0e0e1a; --bg3: #14141f; --bg4: #1c1c2a;
+      --border: #1e1e2e; --border2: #2a2a3e;
+      --text: #f0f0ff; --text2: #6b6b8a; --text3: #9898b8;
+      --accent: #6c63ff; --accent2: #8b83ff; --accent3: #a89bff;
+      --green: #10b981; --red: #ef4444; --yellow: #f59e0b; --blue: #3b82f6;
+      --pink: #ff6584; --cyan: #06b6d4;
+      --sidebar: 230px;
+    }
+    * { font-family:'Inter',sans-serif; box-sizing:border-box; margin:0; padding:0; }
+    html,body { height:100%; }
+    body { background:var(--bg); color:var(--text); overflow-x:hidden; }
+
+    ::-webkit-scrollbar { width:4px; height:4px; }
+    ::-webkit-scrollbar-track { background:var(--bg2); }
+    ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+    /* ====== AUTH SCREEN ====== */
+    #authScreen {
+      position:fixed; inset:0; z-index:9000;
+      display:flex; align-items:center; justify-content:center;
+      background:var(--bg); overflow:hidden;
+    }
+    #authCanvas { position:absolute; inset:0; }
+    .aurora { position:absolute; border-radius:50%; filter:blur(100px); pointer-events:none; animation:float 8s ease-in-out infinite; }
+    .aurora-1 { width:600px; height:400px; top:-100px; left:-100px; background:radial-gradient(ellipse,rgba(108,99,255,.25),transparent 70%); animation-delay:0s; }
+    .aurora-2 { width:500px; height:500px; bottom:-150px; right:-100px; background:radial-gradient(ellipse,rgba(255,101,132,.18),transparent 70%); animation-delay:-3s; }
+    .aurora-3 { width:400px; height:600px; top:20%; left:40%; background:radial-gradient(ellipse,rgba(6,182,212,.12),transparent 70%); animation-delay:-5s; }
+    @keyframes float { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-30px) scale(1.05)} }
+    .grid-overlay {
+      position:absolute; inset:0; pointer-events:none;
+      background-image:linear-gradient(rgba(108,99,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,.06) 1px,transparent 1px);
+      background-size:60px 60px;
+      mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 40%,transparent 100%);
+    }
+    .glow-top { position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),var(--pink),transparent); animation:glowShift 4s linear infinite; }
+    @keyframes glowShift { 0%{opacity:.4} 50%{opacity:1} 100%{opacity:.4} }
+    .auth-card {
+      position:relative; z-index:10;
+      background:rgba(14,14,26,.8); border:1px solid rgba(108,99,255,.2);
+      border-radius:24px; padding:48px 44px; width:440px;
+      backdrop-filter:blur(30px);
+      box-shadow:0 0 0 1px rgba(108,99,255,.1), 0 40px 80px rgba(0,0,0,.6);
+      animation:cardIn .6s cubic-bezier(.23,1,.32,1) forwards;
+    }
+    @keyframes cardIn { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+    .auth-logo { font-size:28px; font-weight:900; letter-spacing:-.04em; margin-bottom:6px; }
+    .auth-logo span { background:linear-gradient(135deg,var(--accent),var(--accent2),var(--pink)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-size:200%; animation:shimmer 3s linear infinite; }
+    @keyframes shimmer { 0%{background-position:0%} 100%{background-position:200%} }
+    .auth-sub { font-size:13px; color:var(--text2); margin-bottom:32px; }
+    .auth-tab-row { display:flex; background:var(--bg3); border-radius:10px; padding:3px; margin-bottom:24px; }
+    .auth-tab { flex:1; text-align:center; padding:8px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; color:var(--text2); }
+    .auth-tab.active { background:var(--accent); color:#fff; }
+    .cursor-glow { position:fixed; width:400px; height:400px; border-radius:50%; pointer-events:none; background:radial-gradient(circle,rgba(108,99,255,.08),transparent 70%); transform:translate(-50%,-50%); z-index:8999; transition:opacity .3s; }
+
+    /* ====== APP SCREEN ====== */
+    #appScreen { display:none; min-height:100vh; }
+
+    /* SIDEBAR */
+    #sidebar {
+      width:var(--sidebar); min-height:100vh; background:var(--bg2);
+      border-right:1px solid var(--border); position:fixed; top:0; left:0; z-index:200;
+      display:flex; flex-direction:column;
+    }
+    .logo-wrap { padding:22px 18px 18px; border-bottom:1px solid var(--border); }
+    .logo-text { font-size:16px; font-weight:900; letter-spacing:-.03em; }
+    .logo-text span { background:linear-gradient(135deg,var(--accent),var(--pink)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .logo-badge { display:inline-block; background:rgba(108,99,255,.15); border:1px solid rgba(108,99,255,.25); border-radius:5px; padding:2px 7px; font-size:9px; font-weight:700; color:var(--accent3); letter-spacing:.08em; margin-top:4px; text-transform:uppercase; }
+    .nav-sec { padding:18px 10px 6px; }
+    .nav-lbl { font-size:9px; color:var(--text2); font-weight:700; text-transform:uppercase; letter-spacing:.1em; padding:0 8px; margin-bottom:5px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; cursor:pointer; font-size:13px; font-weight:500; color:var(--text2); transition:all .15s; margin-bottom:2px; user-select:none; }
+    .nav-item:hover { background:rgba(255,255,255,.04); color:var(--text); }
+    .nav-item.active { background:rgba(108,99,255,.12); color:var(--accent3); }
+    .nav-icon { font-size:15px; width:20px; text-align:center; flex-shrink:0; }
+    .sidebar-bottom { margin-top:auto; padding:14px 10px; border-top:1px solid var(--border); }
+    .user-pill { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--bg3); border-radius:10px; border:1px solid var(--border); }
+    .user-avatar { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--pink)); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
+    .user-name { font-size:12px; font-weight:600; }
+    .user-plan { font-size:10px; color:var(--text2); }
+    .btn-logout { background:none; border:none; color:var(--text2); font-size:11px; cursor:pointer; padding:4px 0; transition:color .2s; }
+    .btn-logout:hover { color:var(--red); }
+
+    /* MAIN AREA */
+    #mainArea { margin-left:var(--sidebar); flex:1; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    #topbar { height:56px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 28px; position:sticky; top:0; background:rgba(8,8,16,.95); backdrop-filter:blur(20px); z-index:100; }
+    .glow-line-app { height:1px; background:linear-gradient(90deg,transparent,var(--accent) 30%,var(--accent2) 70%,transparent); opacity:.4; }
+
+    /* PAGES */
+    .page { display:none; padding:28px; max-width:1320px; padding-bottom:60px; }
+    .page.active { display:block; }
+    .page-title { font-size:22px; font-weight:800; letter-spacing:-.02em; margin-bottom:4px; }
+    .page-sub { font-size:13px; color:var(--text2); margin-bottom:26px; }
+
+    /* CARDS */
+    .card { background:var(--bg2); border:1px solid var(--border); border-radius:14px; }
+    .card-sm { background:var(--bg3); border:1px solid var(--border); border-radius:10px; }
+    .card-hover:hover { border-color:rgba(108,99,255,.3); transform:translateY(-1px); transition:all .2s; }
+
+    /* INPUTS */
+    input,select,textarea { background:var(--bg3); border:1px solid var(--border2); color:var(--text); border-radius:9px; padding:10px 13px; width:100%; font-size:13px; outline:none; transition:border-color .2s; font-family:'Inter',sans-serif; }
+    input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(108,99,255,.1); }
+    input::placeholder,textarea::placeholder { color:var(--text2); }
+    select option { background:var(--bg3); }
+    label { font-size:11px; color:var(--text3); font-weight:600; display:block; margin-bottom:5px; text-transform:uppercase; letter-spacing:.05em; }
+
+    /* BUTTONS */
+    .btn { display:inline-flex; align-items:center; gap:6px; border:none; border-radius:9px; padding:10px 20px; font-size:13px; font-weight:600; cursor:pointer; transition:all .18s; text-decoration:none; }
+    .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+    .btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 28px rgba(108,99,255,.4); }
+    .btn-ghost { background:transparent; color:var(--text3); border:1px solid var(--border2); }
+    .btn-ghost:hover { border-color:var(--accent); color:var(--text); }
+    .btn-sm { padding:7px 14px; font-size:12px; border-radius:8px; }
+    .btn-danger { background:rgba(239,68,68,.12); color:var(--red); border:1px solid rgba(239,68,68,.2); }
+    .btn-danger:hover { background:rgba(239,68,68,.2); }
+    .btn-success { background:rgba(16,185,129,.12); color:var(--green); border:1px solid rgba(16,185,129,.2); }
+
+    /* BADGES */
+    .badge { border-radius:6px; padding:3px 9px; font-size:11px; font-weight:600; }
+    .badge-green  { background:rgba(16,185,129,.1);  color:#10b981; border:1px solid rgba(16,185,129,.2); }
+    .badge-red    { background:rgba(239,68,68,.1);   color:#ef4444; border:1px solid rgba(239,68,68,.2); }
+    .badge-yellow { background:rgba(245,158,11,.1);  color:#f59e0b; border:1px solid rgba(245,158,11,.2); }
+    .badge-blue   { background:rgba(59,130,246,.1);  color:#3b82f6; border:1px solid rgba(59,130,246,.2); }
+    .badge-purple { background:rgba(108,99,255,.1);  color:var(--accent2); border:1px solid rgba(108,99,255,.2); }
+    .badge-gray   { background:rgba(107,107,138,.1); color:var(--text3); border:1px solid rgba(107,107,138,.2); }
+
+    /* TABLE */
+    table { width:100%; border-collapse:collapse; }
+    th { font-size:10px; color:var(--text2); text-transform:uppercase; letter-spacing:.08em; font-weight:600; padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+    td { padding:11px 14px; font-size:12px; border-bottom:1px solid rgba(30,30,46,.6); white-space:nowrap; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(255,255,255,.01); }
+
+    /* MODAL */
+    .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:1000; align-items:center; justify-content:center; backdrop-filter:blur(14px); }
+    .modal-box { max-height:92vh; overflow-y:auto; }
+    .modal-close { position:absolute; top:14px; right:16px; background:none; border:none; color:var(--text2); font-size:22px; cursor:pointer; line-height:1; }
+
+    /* METRIC CARD */
+    .m-lbl { font-size:10px; color:var(--text2); font-weight:600; text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
+    .m-val { font-size:1.6rem; font-weight:800; letter-spacing:-.03em; line-height:1.1; }
+    .m-sub { font-size:11px; color:var(--text2); margin-top:5px; }
+
+    /* CAMPAIGN CARD */
+    .campaign-card { background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:20px; cursor:pointer; transition:all .2s; position:relative; overflow:hidden; }
+    .campaign-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent),var(--accent2)); opacity:0; transition:opacity .2s; }
+    .campaign-card:hover { border-color:rgba(108,99,255,.3); transform:translateY(-2px); box-shadow:0 12px 40px rgba(0,0,0,.4); }
+    .campaign-card:hover::before { opacity:1; }
+    .campaign-type-badge { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; letter-spacing:.06em; padding:4px 10px; border-radius:6px; }
+    .cbo-badge { background:rgba(108,99,255,.12); color:var(--accent2); border:1px solid rgba(108,99,255,.2); }
+    .abo-badge { background:rgba(6,182,212,.12);  color:var(--cyan); border:1px solid rgba(6,182,212,.2); }
+
+    /* ADSET ITEM */
+    .adset-item { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--bg3); border-radius:9px; border:1px solid var(--border); margin-bottom:8px; }
+    .adset-dot { width:8px; height:8px; border-radius:50%; background:var(--cyan); flex-shrink:0; }
+
+    /* FEEDBACK */
+    .fb { display:flex; gap:12px; padding:13px 16px; border-radius:10px; margin-bottom:8px; }
+    .fb-good { background:rgba(16,185,129,.06); border-left:3px solid var(--green); }
+    .fb-warn { background:rgba(245,158,11,.06); border-left:3px solid var(--yellow); }
+    .fb-bad  { background:rgba(239,68,68,.06);  border-left:3px solid var(--red); }
+    .fb-info { background:rgba(59,130,246,.06); border-left:3px solid var(--blue); }
+
+    /* SECTION TITLE */
+    .stitle { font-size:10px; color:var(--text2); font-weight:700; text-transform:uppercase; letter-spacing:.09em; margin-bottom:14px; }
+
+    /* TABS */
+    .ctab { padding:7px 14px; border-radius:8px; font-size:12px; font-weight:500; cursor:pointer; transition:all .15s; color:var(--text2); user-select:none; }
+    .ctab.active { background:var(--accent); color:#fff; }
+    .ctab:not(.active):hover { color:var(--text); background:rgba(255,255,255,.04); }
+
+    /* AUTH INPUT */
+    .auth-input { background:rgba(255,255,255,.04); border:1px solid rgba(108,99,255,.2); color:var(--text); border-radius:10px; padding:12px 15px; width:100%; font-size:14px; outline:none; transition:all .2s; margin-bottom:14px; }
+    .auth-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(108,99,255,.12); }
+    .auth-input::placeholder { color:var(--text2); }
+    .auth-btn { width:100%; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border:none; border-radius:10px; padding:13px; font-size:14px; font-weight:700; cursor:pointer; transition:all .2s; margin-bottom:12px; }
+    .auth-btn:hover { transform:translateY(-1px); box-shadow:0 10px 30px rgba(108,99,255,.4); }
+    .auth-divider { text-align:center; font-size:12px; color:var(--text2); margin:14px 0; position:relative; }
+    .auth-divider::before,.auth-divider::after { content:''; position:absolute; top:50%; width:38%; height:1px; background:var(--border2); }
+    .auth-divider::before { left:0; } .auth-divider::after { right:0; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    .fade-in { animation:fadeUp .25s ease forwards; }
+
+    @media print { #authScreen{display:none!important} #appScreen{display:block!important} }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR GLOW -->
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- ============================== AUTH SCREEN ============================== -->
+<div id="authScreen">
+  <div class="glow-top"></div>
+  <canvas id="authCanvas"></canvas>
+  <div class="aurora aurora-1"></div>
+  <div class="aurora aurora-2"></div>
+  <div class="aurora aurora-3"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="auth-card">
+    <div class="auth-logo">Kalkulator<span>Meta</span></div>
+    <div class="auth-sub">Twoje centrum analityki Meta Ads — bez zgadywania, samo liczenie.</div>
+
+    <div class="auth-tab-row">
+      <div class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Zaloguj się</div>
+      <div class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Zarejestruj</div>
+    </div>
+
+    <div id="formLogin">
+      <input class="auth-input" type="email" placeholder="Email" id="loginEmail">
+      <input class="auth-input" type="password" placeholder="Hasło" id="loginPass">
+      <button type="button" class="auth-btn" onclick="mockLogin()">Zaloguj się</button>
+      <div class="auth-divider">lub</div>
+      <button type="button" class="auth-btn" style="background:var(--bg3);color:var(--text3);border:1px solid var(--border2);box-shadow:none;" onclick="mockLogin()">
+        Demo bez konta
+      </button>
+    </div>
+    <div id="formRegister" style="display:none;">
+      <input class="auth-input" type="text" placeholder="Imię lub pseudonim" id="regName">
+      <input class="auth-input" type="email" placeholder="Email" id="regEmail">
+      <input class="auth-input" type="password" placeholder="Hasło (min. 8 znaków)" id="regPass">
+      <button type="button" class="auth-btn" onclick="mockLogin()">Utwórz konto</button>
+    </div>
+
+    <div style="margin-top:16px; font-size:11px; color:var(--text2); text-align:center; line-height:1.6;">
+      Żadnych danych sklepu. Żadnych produktów. Tylko Twoje liczby z Meta.
+    </div>
+  </div>
+</div>
+
+<!-- ============================== APP SCREEN ============================== -->
+<div id="appScreen">
+  <div class="glow-line-app"></div>
+  <div style="display:flex; min-height:100vh;">
+
+    <!-- SIDEBAR -->
+    <nav id="sidebar">
+      <div class="logo-wrap">
+        <div class="logo-text">Kalkulator<span>Meta</span></div>
+        <div class="logo-badge">Beta</div>
+      </div>
+
+      <div class="nav-sec">
+        <div class="nav-lbl">Przegląd</div>
+        <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+          <span class="nav-icon">🏠</span> Dashboard
+        </div>
+      </div>
+
+      <div class="nav-sec">
+        <div class="nav-lbl">Kampanie</div>
+        <div class="nav-item" onclick="showPage('kampanie')" id="nav-kampanie">
+          <span class="nav-icon">📣</span> Wszystkie kampanie
+        </div>
+        <div class="nav-item" onclick="showPage('wpisy')" id="nav-wpisy">
+          <span class="nav-icon">📝</span> Dodaj wpis
+        </div>
+      </div>
+
+      <div class="nav-sec">
+        <div class="nav-lbl">Narzędzia</div>
+        <div class="nav-item" onclick="showPage('kalkulator')" id="nav-kalkulator">
+          <span class="nav-icon">🧮</span> Kalkulator
+        </div>
+        <div class="nav-item" onclick="showPage('ustawienia')" id="nav-ustawienia">
+          <span class="nav-icon">⚙️</span> Produkt / Marża
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="user-pill">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div style="flex:1; min-width:0;">
+            <div class="user-name" id="userName">Demo</div>
+            <div class="user-plan">Free plan</div>
+          </div>
+          <button class="btn-logout" onclick="logout()">Wyloguj</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- MAIN AREA -->
+    <div id="mainArea">
+      <div id="topbar">
+        <div id="topbarTitle" style="font-size:14px;font-weight:700;color:var(--text);">Dashboard</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div id="topbarDate" style="font-size:11px;color:var(--text2);"></div>
+          <div id="topbarActions"></div>
+        </div>
+      </div>
+
+      <!-- ===== DASHBOARD ===== -->
+      <div class="page active" id="page-dashboard">
+        <div style="padding:28px 28px 0;">
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub" id="dashSub">Witaj! Zacznij od dodania kampanii.</div>
+        </div>
+
+        <!-- KPI strip -->
+        <div style="padding:0 28px;">
+          <div id="dashKPI" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px;"></div>
+
+          <!-- Charts row -->
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;">
+            <div class="card" style="padding:20px;">
+              <div class="stitle">ROAS — ostatnie 30 dni (wszystkie kampanie)</div>
+              <canvas id="chartDashROAS" height="130"></canvas>
+            </div>
+            <div class="card" style="padding:20px;">
+              <div class="stitle">Zysk/Strata — 30 dni</div>
+              <canvas id="chartDashProfit" height="130"></canvas>
+            </div>
+          </div>
+
+          <!-- Recent campaigns -->
+          <div class="card" style="padding:22px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+              <div class="stitle" style="margin-bottom:0;">Aktywne kampanie</div>
+              <button class="btn btn-primary btn-sm" onclick="showPage('kampanie')">+ Nowa kampania</button>
+            </div>
+            <div id="dashCampaigns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== KAMPANIE ===== -->
+      <div class="page" id="page-kampanie" style="padding:28px;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;">
+          <div>
+            <div class="page-title">Kampanie</div>
+            <div class="page-sub" style="margin-bottom:0;">Zarządzaj kampaniami CBO i ABO</div>
+          </div>
+          <button class="btn btn-primary" onclick="openAddCampaign()">+ Nowa kampania</button>
+        </div>
+        <div id="campaignList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;"></div>
+      </div>
+
+      <!-- ===== KAMPANIA DETAIL ===== -->
+      <div class="page" id="page-kampania-detail" style="padding:28px;">
+        <div style="margin-bottom:24px;">
+          <button class="btn btn-ghost btn-sm" onclick="showPage('kampanie')" style="margin-bottom:14px;">← Wróć</button>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                <div class="page-title" id="detailCampaignName">Kampania</div>
+                <div id="detailCampaignBadge"></div>
+              </div>
+              <div class="page-sub" style="margin-bottom:0;" id="detailCampaignSub"></div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddEntryForCampaign()">+ Dodaj wpis</button>
+          </div>
+        </div>
+
+        <!-- Adsets (for ABO) -->
+        <div id="detailAdsetsSection" style="display:none; margin-bottom:20px;">
+          <div class="card" style="padding:20px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+              <div class="stitle" style="margin-bottom:0;">Adsety w kampanii</div>
+              <button class="btn btn-ghost btn-sm" onclick="openAddAdset()">+ Adset</button>
+            </div>
+            <div id="detailAdsetsList"></div>
+          </div>
+        </div>
+
+        <!-- KPI for this campaign -->
+        <div id="detailKPI" style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px;"></div>
+
+        <!-- Feedback -->
+        <div class="card" style="padding:20px;margin-bottom:18px;" id="detailFeedback">
+          <div class="stitle">Analiza — ostatni dzień</div>
+          <div id="detailFeedbackContent"></div>
+        </div>
+
+        <!-- Charts -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;">
+          <div class="card" style="padding:18px;">
+            <div class="stitle">ROAS trend</div>
+            <canvas id="chartDetailROAS" height="160"></canvas>
+          </div>
+          <div class="card" style="padding:18px;">
+            <div class="stitle">CPA vs breakeven</div>
+            <canvas id="chartDetailCPA" height="160"></canvas>
+          </div>
+          <div class="card" style="padding:18px;">
+            <div class="stitle">Zysk dzienny</div>
+            <canvas id="chartDetailProfit" height="160"></canvas>
+          </div>
+        </div>
+
+        <!-- History table -->
+        <div class="card" style="padding:22px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div class="stitle" style="margin-bottom:0;">Historia wpisów</div>
+            <div style="display:flex;gap:5px;">
+              <span class="ctab active" id="dtab30" onclick="setDetailRange(30)">30 dni</span>
+              <span class="ctab" id="dtab7" onclick="setDetailRange(7)">7 dni</span>
+              <span class="ctab" id="dtabAll" onclick="setDetailRange(0)">Wszystko</span>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table><thead><tr>
+              <th>Data</th><th>Adset</th><th>Wydatki</th><th>Przychód</th>
+              <th>ROAS</th><th>CPA</th><th>CTR</th><th>CPC</th><th>CPM</th>
+              <th>Zakupy</th><th>Koszyk</th><th>Freq.</th>
+              <th id="thProfit" style="display:none;">Zysk</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody id="detailTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== DODAJ WPIS ===== -->
+      <div class="page" id="page-wpisy" style="padding:28px;">
+        <div class="page-title">Dodaj wpis dzienny</div>
+        <div class="page-sub">Wpisz dane z Meta Ads Manager</div>
+
+        <div style="max-width:640px;">
+          <div class="card" style="padding:28px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div><label>Data</label><input type="date" id="wpisDate"></div>
+              <div><label>Kampania</label><select id="wpisCampaign" onchange="onWpisCampaignChange()"></select></div>
+              <div id="wpisAdsetWrap" style="display:none;"><label>Adset (opcjonalnie)</label><select id="wpisAdset"></select></div>
+              <div><label>Wydatki (PLN)</label><input type="number" id="wpisSpend" placeholder="np. 250.00" step="0.01"></div>
+              <div><label>Budżet dzienny (PLN)</label><input type="number" id="wpisBudget" placeholder="np. 200" step="0.01"></div>
+              <div><label>Wyświetlenia</label><input type="number" id="wpisImpr" placeholder="np. 6000"></div>
+              <div><label>Kliknięcia linku</label><input type="number" id="wpisClicks" placeholder="np. 200"></div>
+              <div><label>Dodania do koszyka</label><input type="number" id="wpisCart" placeholder="np. 15"></div>
+              <div><label>Zakupy</label><input type="number" id="wpisPurch" placeholder="np. 3"></div>
+              <div><label>Wartość zakupów (PLN)</label><input type="number" id="wpisRevenue" placeholder="z Meta Ads Manager" step="0.01"></div>
+              <div><label>Częstotliwość</label><input type="number" id="wpisFreq" placeholder="np. 1.8" step="0.1"></div>
+            </div>
+            <div style="margin-top:14px;padding:11px 13px;background:rgba(108,99,255,.07);border-radius:9px;border:1px solid rgba(108,99,255,.15);font-size:11px;color:var(--text3);">
+              Wartość zakupów — skopiuj z Meta Ads Manager (kolumna "Wartość konwersji — zakupy").
+            </div>
+            <div style="display:flex;gap:10px;margin-top:20px;">
+              <button class="btn btn-primary" onclick="saveWpis()" style="flex:1;">Zapisz wpis</button>
+              <button class="btn btn-ghost" onclick="clearWpisForm()">Wyczyść</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== KALKULATOR ===== -->
+      <div class="page" id="page-kalkulator" style="padding:28px;">
+        <div class="page-title">Kalkulator Meta Ads</div>
+        <div class="page-sub">Szybkie obliczenia bez zapisywania danych</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:900px;">
+
+          <!-- ROAS calc -->
+          <div class="card" style="padding:24px;">
+            <div class="stitle">Kalkulator ROAS</div>
+            <div style="margin-bottom:12px;"><label>Wartość zakupów (PLN)</label><input type="number" id="cRevenue" placeholder="np. 1200" oninput="calcROAS()"></div>
+            <div style="margin-bottom:16px;"><label>Wydatki na reklamy (PLN)</label><input type="number" id="cSpend" placeholder="np. 400" oninput="calcROAS()"></div>
+            <div class="card-sm" style="padding:16px;text-align:center;">
+              <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">ROAS</div>
+              <div style="font-size:2.5rem;font-weight:900;letter-spacing:-.04em;" id="calcROASResult">—</div>
+            </div>
+          </div>
+
+          <!-- Breakeven calc -->
+          <div class="card" style="padding:24px;">
+            <div class="stitle">Kalkulator Breakeven CPA</div>
+            <div style="margin-bottom:12px;"><label>Cena sprzedaży (PLN)</label><input type="number" id="cSell" placeholder="np. 149" oninput="calcBreakeven()"></div>
+            <div style="margin-bottom:16px;"><label>Koszt produktu (PLN)</label><input type="number" id="cCost" placeholder="np. 49" oninput="calcBreakeven()"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="card-sm" style="padding:12px;text-align:center;">
+                <div style="font-size:10px;color:var(--text2);margin-bottom:3px;">MARŻA</div>
+                <div style="font-size:1.4rem;font-weight:800;" id="calcMargin">—</div>
+              </div>
+              <div class="card-sm" style="padding:12px;text-align:center;">
+                <div style="font-size:10px;color:var(--text2);margin-bottom:3px;">BREAKEVEN CPA</div>
+                <div style="font-size:1.4rem;font-weight:800;color:var(--yellow);" id="calcBE">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CPM/CTR/CPC calc -->
+          <div class="card" style="padding:24px;">
+            <div class="stitle">Kalkulator CPM / CTR / CPC</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+              <div><label>Wydatki (PLN)</label><input type="number" id="cS2" placeholder="np. 200" oninput="calcCPMCTR()"></div>
+              <div><label>Wyświetlenia</label><input type="number" id="cI2" placeholder="np. 5000" oninput="calcCPMCTR()"></div>
+              <div><label>Kliknięcia</label><input type="number" id="cC2" placeholder="np. 150" oninput="calcCPMCTR()"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div class="card-sm" style="padding:11px;text-align:center;">
+                <div style="font-size:9px;color:var(--text2);margin-bottom:3px;">CPM</div>
+                <div style="font-size:1.2rem;font-weight:800;" id="calcCPM">—</div>
+              </div>
+              <div class="card-sm" style="padding:11px;text-align:center;">
+                <div style="font-size:9px;color:var(--text2);margin-bottom:3px;">CTR</div>
+                <div style="font-size:1.2rem;font-weight:800;" id="calcCTR">—</div>
+              </div>
+              <div class="card-sm" style="padding:11px;text-align:center;">
+                <div style="font-size:9px;color:var(--text2);margin-bottom:3px;">CPC</div>
+                <div style="font-size:1.2rem;font-weight:800;" id="calcCPC">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Budget needed calc -->
+          <div class="card" style="padding:24px;">
+            <div class="stitle">Ile wydać, żeby zarobić X?</div>
+            <div style="margin-bottom:12px;"><label>Cel: zysk (PLN)</label><input type="number" id="cGoal" placeholder="np. 3000" oninput="calcBudgetNeeded()"></div>
+            <div style="margin-bottom:12px;"><label>Marża na produkt (PLN)</label><input type="number" id="cMarginB" placeholder="np. 100" oninput="calcBudgetNeeded()"></div>
+            <div style="margin-bottom:16px;"><label>Twój avg ROAS</label><input type="number" id="cROASB" placeholder="np. 2.5" step="0.1" oninput="calcBudgetNeeded()"></div>
+            <div class="card-sm" style="padding:12px;text-align:center;">
+              <div style="font-size:10px;color:var(--text2);margin-bottom:3px;">POTRZEBNY BUDŻET</div>
+              <div style="font-size:1.4rem;font-weight:800;color:var(--accent2);" id="calcBudgetRes">—</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ===== USTAWIENIA ===== -->
+      <div class="page" id="page-ustawienia" style="padding:28px;">
+        <div class="page-title">Produkt i marża</div>
+        <div class="page-sub">Opcjonalne — jeśli podasz, system pokaże zysk i breakeven CPA</div>
+
+        <div style="max-width:500px;">
+          <div class="card" style="padding:28px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+              <div>
+                <label>Cena sprzedaży (PLN)</label>
+                <input type="number" id="settingSell" placeholder="np. 149.99" step="0.01">
+              </div>
+              <div>
+                <label>Koszt produktu (PLN)</label>
+                <input type="number" id="settingCost" placeholder="np. 49.00" step="0.01">
+              </div>
+            </div>
+            <div id="settingPreview" style="display:none; padding:14px; background:rgba(108,99,255,.07); border-radius:10px; border:1px solid rgba(108,99,255,.15); margin-bottom:20px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                <div style="text-align:center;">
+                  <div style="font-size:10px;color:var(--text2);margin-bottom:3px;">MARŻA</div>
+                  <div style="font-size:1.3rem;font-weight:800;color:var(--green);" id="prevMargin">—</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px;color:var(--text2);margin-bottom:3px;">BREAKEVEN CPA</div>
+                  <div style="font-size:1.3rem;font-weight:800;color:var(--yellow);" id="prevBE">—</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px;color:var(--text2);margin-bottom:3px;">MIN. ROAS</div>
+                  <div style="font-size:1.3rem;font-weight:800;color:var(--text);" id="prevROAS">—</div>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()" style="width:100%;">Zapisz</button>
+            <div style="margin-top:12px;font-size:11px;color:var(--text2);">Dane produktu są widoczne tylko dla Ciebie i nie są nigdzie wysyłane.</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end mainArea -->
+  </div><!-- end flex -->
+</div><!-- end appScreen -->
+
+<!-- ===== MODAL: ADD CAMPAIGN ===== -->
+<div class="modal-bg" id="modalCampaign">
+  <div class="card modal-box fade-in" style="width:480px;padding:30px;position:relative;">
+    <button class="modal-close" onclick="closeModal('modalCampaign')">×</button>
+    <div style="font-size:17px;font-weight:800;margin-bottom:22px;" id="modalCampaignTitle">Nowa kampania</div>
+    <input type="hidden" id="editCampaignId">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="grid-column:span 2"><label>Nazwa kampanii</label><input type="text" id="campName" placeholder="np. CBO Winner Kwiecień"></div>
+      <div><label>Typ</label>
+        <select id="campType">
+          <option value="CBO">CBO — Budżet kampanii</option>
+          <option value="ABO">ABO — Budżet adsetu</option>
+        </select>
+      </div>
+      <div><label>Budżet dzienny (PLN)</label><input type="number" id="campBudget" placeholder="np. 200" step="0.01"></div>
+      <div style="grid-column:span 2"><label>Cel kampanii (opcjonalnie)</label><input type="text" id="campGoal" placeholder="np. Zakupy, zimna audience L2"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:22px;">
+      <button class="btn btn-primary" onclick="saveCampaign()" style="flex:1;">Zapisz</button>
+      <button class="btn btn-ghost" onclick="closeModal('modalCampaign')">Anuluj</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: ADD ADSET ===== -->
+<div class="modal-bg" id="modalAdset">
+  <div class="card modal-box fade-in" style="width:440px;padding:30px;position:relative;">
+    <button class="modal-close" onclick="closeModal('modalAdset')">×</button>
+    <div style="font-size:17px;font-weight:800;margin-bottom:22px;">Nowy adset</div>
+    <div style="margin-bottom:14px;"><label>Nazwa adsetu</label><input type="text" id="adsetName" placeholder="np. Emocje/Strach, L2 broad"></div>
+    <div style="margin-bottom:14px;"><label>Budżet dzienny (PLN)</label><input type="number" id="adsetBudget" placeholder="np. 50" step="0.01"></div>
+    <div style="margin-bottom:22px;"><label>Notatka targetowania (opcjonalnie)</label><input type="text" id="adsetNote" placeholder="np. broad, 25-45M, Polska"></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveAdset()" style="flex:1;">Dodaj adset</button>
+      <button class="btn btn-ghost" onclick="closeModal('modalAdset')">Anuluj</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: ADD ENTRY (from campaign detail) ===== -->
+<div class="modal-bg" id="modalEntry">
+  <div class="card modal-box fade-in" style="width:560px;padding:30px;position:relative;">
+    <button class="modal-close" onclick="closeModal('modalEntry')">×</button>
+    <div style="font-size:17px;font-weight:800;margin-bottom:5px;">Dodaj wpis dzienny</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:22px;" id="modalEntryCampaignName"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div><label>Data</label><input type="date" id="mEntryDate"></div>
+      <div id="mEntryAdsetWrap" style="display:none;"><label>Adset</label><select id="mEntryAdset"></select></div>
+      <div><label>Wydatki (PLN)</label><input type="number" id="mEntrySpend" placeholder="np. 200" step="0.01"></div>
+      <div><label>Wyświetlenia</label><input type="number" id="mEntryImpr" placeholder="np. 5000"></div>
+      <div><label>Kliknięcia linku</label><input type="number" id="mEntryClicks" placeholder="np. 150"></div>
+      <div><label>Dodania do koszyka</label><input type="number" id="mEntryCart" placeholder="np. 12"></div>
+      <div><label>Zakupy</label><input type="number" id="mEntryPurch" placeholder="np. 3"></div>
+      <div>
+        <label>Wartość zakupów (PLN)</label>
+        <input type="number" id="mEntryRevenue" placeholder="z Meta Ads Manager" step="0.01">
+        <div id="mRevenueHint" style="font-size:10px;color:var(--text2);margin-top:4px;display:none;"></div>
+      </div>
+      <div><label>Częstotliwość</label><input type="number" id="mEntryFreq" placeholder="np. 1.8" step="0.1"></div>
+      <div><label>Budżet dzienny (PLN)</label><input type="number" id="mEntryBudget" placeholder="np. 200" step="0.01"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-primary" onclick="saveModalEntry()" style="flex:1;">Zapisz</button>
+      <button class="btn btn-ghost" onclick="closeModal('modalEntry')">Anuluj</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let appState = loadAppState();
+let currentCampaignId = null;
+let detailRange = 30;
+let chartDashROAS, chartDashProfit, chartDetailROAS, chartDetailCPA, chartDetailProfit;
+
+function loadAppState() {
+  try {
+    const s = localStorage.getItem('kalkulatormeta_v1');
+    if (s) {
+      const p = JSON.parse(s);
+      if (!p.campaigns)      p.campaigns = [];
+      if (!p.entries)        p.entries = [];
+      if (!p.product)        p.product = { sell:0, cost:0 };
+      if (!p.user)           p.user = { name:'Demo', email:'demo@test.pl' };
+      return p;
+    }
+  } catch(e) {}
+  return { campaigns:[], entries:[], product:{ sell:0, cost:0 }, user:{ name:'Demo', email:'demo@test.pl' } };
+}
+function saveAppState() {
+  localStorage.setItem('kalkulatormeta_v1', JSON.stringify(appState));
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function switchAuthTab(tab) {
+  document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+  document.getElementById('tabRegister').classList.toggle('active', tab==='register');
+  document.getElementById('formLogin').style.display = tab==='login'?'block':'none';
+  document.getElementById('formRegister').style.display = tab==='register'?'block':'none';
+}
+function mockLogin() {
+  try {
+    const emailEl = document.getElementById('loginEmail');
+    const nameEl  = document.getElementById('regName');
+    const email   = emailEl ? emailEl.value.trim() : '';
+    const regName = nameEl  ? nameEl.value.trim()  : '';
+    const name    = regName || (email ? email.split('@')[0] : '') || 'Demo';
+    appState.user = { name: name || 'Demo', email: email || 'demo@test.pl' };
+    saveAppState();
+    showApp();
+  } catch(err) {
+    console.error('mockLogin error:', err);
+    alert('Błąd logowania: ' + err.message);
+  }
+}
+function showApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display  = 'block';
+  initApp();
+}
+function logout() {
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+}
+
+// ============================================================
+// INIT APP
+// ============================================================
+function initApp() {
+  document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'});
+  const n = appState.user.name || 'Demo';
+  document.getElementById('userName').textContent = n;
+  document.getElementById('userAvatar').textContent = n[0].toUpperCase();
+  loadSettings();
+  showPage('dashboard');
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if (document.getElementById('nav-'+page)) document.getElementById('nav-'+page).classList.add('active');
+  const titles = { dashboard:'Dashboard', kampanie:'Kampanie', 'kampania-detail':'Szczegóły kampanii', wpisy:'Dodaj wpis', kalkulator:'Kalkulator', ustawienia:'Produkt / Marża' };
+  document.getElementById('topbarTitle').textContent = titles[page] || '';
+  if (page==='dashboard')   renderDashboard();
+  if (page==='kampanie')    renderCampaignList();
+  if (page==='wpisy')       initWpisForm();
+  if (page==='kalkulator')  prefillCalculatorFromSettings();
+}
+
+// ============================================================
+// PRODUCT / SETTINGS
+// ============================================================
+function getMargin() {
+  const s = appState.product.sell || 0;
+  const c = appState.product.cost || 0;
+  return s > 0 && c >= 0 ? s - c : null;
+}
+function getBreakevenCPA() { return getMargin(); }
+
+function loadSettings() {
+  document.getElementById('settingSell').value = appState.product.sell || '';
+  document.getElementById('settingCost').value = appState.product.cost || '';
+  updateSettingPreview();
+  ['settingSell','settingCost'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateSettingPreview);
+  });
+}
+function updateSettingPreview() {
+  const sell = parseFloat(document.getElementById('settingSell').value) || 0;
+  const cost = parseFloat(document.getElementById('settingCost').value) || 0;
+  const prev = document.getElementById('settingPreview');
+  if (sell > 0) {
+    const m = sell - cost;
+    const be = m;
+    const minROAS = sell > 0 ? (sell / (sell - cost)).toFixed(2) : '—';
+    prev.style.display = 'block';
+    document.getElementById('prevMargin').textContent = m.toFixed(2) + ' zł';
+    document.getElementById('prevBE').textContent = be.toFixed(2) + ' zł';
+    document.getElementById('prevROAS').textContent = minROAS + 'x';
+  } else {
+    prev.style.display = 'none';
+  }
+}
+function saveSettings() {
+  appState.product.sell = parseFloat(document.getElementById('settingSell').value) || 0;
+  appState.product.cost = parseFloat(document.getElementById('settingCost').value) || 0;
+  saveAppState();
+  alert('Zapisano!');
+}
+
+// ============================================================
+// CALCULATORS (quick)
+// ============================================================
+function prefillCalculatorFromSettings() {
+  const sell = appState.product.sell || 0;
+  const cost = appState.product.cost || 0;
+  if (sell > 0) {
+    document.getElementById('cSell').value = sell;
+    document.getElementById('cCost').value = cost;
+    document.getElementById('cMarginB').value = (sell - cost).toFixed(2);
+    calcBreakeven();
+    calcBudgetNeeded();
+  }
+}
+function calcROAS() {
+  const r = parseFloat(document.getElementById('cRevenue').value)||0;
+  const s = parseFloat(document.getElementById('cSpend').value)||0;
+  const res = document.getElementById('calcROASResult');
+  if (r>0 && s>0) {
+    const roas = r/s;
+    res.textContent = roas.toFixed(2)+'x';
+    res.style.color = roas>=3?'var(--green)':roas>=1.5?'var(--yellow)':'var(--red)';
+  } else res.textContent='—';
+}
+function calcBreakeven() {
+  const sell = parseFloat(document.getElementById('cSell').value)||0;
+  const cost = parseFloat(document.getElementById('cCost').value)||0;
+  if (sell>0) {
+    const m = sell-cost;
+    document.getElementById('calcMargin').textContent = m.toFixed(2)+' zł';
+    document.getElementById('calcMargin').style.color = m>0?'var(--green)':'var(--red)';
+    document.getElementById('calcBE').textContent = m.toFixed(2)+' zł';
+  } else {
+    document.getElementById('calcMargin').textContent = '—';
+    document.getElementById('calcBE').textContent = '—';
+  }
+}
+function calcCPMCTR() {
+  const s = parseFloat(document.getElementById('cS2').value)||0;
+  const i = parseInt(document.getElementById('cI2').value)||0;
+  const c = parseInt(document.getElementById('cC2').value)||0;
+  document.getElementById('calcCPM').textContent = i>0?(s/i*1000).toFixed(2)+' zł':'—';
+  document.getElementById('calcCTR').textContent = i>0&&c>0?(c/i*100).toFixed(2)+'%':'—';
+  document.getElementById('calcCPC').textContent = c>0&&s>0?(s/c).toFixed(2)+' zł':'—';
+}
+function calcBudgetNeeded() {
+  const goal  = parseFloat(document.getElementById('cGoal').value)||0;
+  const marg  = parseFloat(document.getElementById('cMarginB').value)||0;
+  const roas  = parseFloat(document.getElementById('cROASB').value)||0;
+  const el    = document.getElementById('calcBudgetRes');
+  if (goal>0 && marg>0 && roas>0) {
+    const salesNeeded = Math.ceil(goal / marg);
+    const revenueNeeded = salesNeeded * (appState.product.sell || marg * 1.5);
+    const budgetNeeded = revenueNeeded / roas;
+    el.textContent = budgetNeeded.toFixed(0)+' zł/dzień';
+  } else el.textContent='—';
+}
+
+// ============================================================
+// CAMPAIGNS CRUD
+// ============================================================
+function openAddCampaign(id) {
+  document.getElementById('editCampaignId').value = id||'';
+  document.getElementById('modalCampaignTitle').textContent = id?'Edytuj kampanię':'Nowa kampania';
+  if (id) {
+    const c = appState.campaigns.find(x=>x.id===id);
+    if (c) {
+      document.getElementById('campName').value   = c.name;
+      document.getElementById('campType').value   = c.type;
+      document.getElementById('campBudget').value = c.budget||'';
+      document.getElementById('campGoal').value   = c.goal||'';
+    }
+  } else {
+    ['campName','campBudget','campGoal'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('campType').value = 'CBO';
+  }
+  document.getElementById('modalCampaign').style.display = 'flex';
+}
+function saveCampaign() {
+  const name = document.getElementById('campName').value.trim();
+  if (!name) { document.getElementById('campName').focus(); return; }
+  const editId = document.getElementById('editCampaignId').value;
+  const camp = {
+    id:     editId || 'c_'+Date.now(),
+    name,
+    type:   document.getElementById('campType').value,
+    budget: parseFloat(document.getElementById('campBudget').value)||0,
+    goal:   document.getElementById('campGoal').value.trim(),
+    status: 'active',
+    adsets: editId ? (appState.campaigns.find(x=>x.id===editId)?.adsets || []) : [],
+    createdAt: editId ? (appState.campaigns.find(x=>x.id===editId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
+  };
+  if (editId) {
+    const idx = appState.campaigns.findIndex(x=>x.id===editId);
+    if (idx>-1) appState.campaigns[idx]=camp; else appState.campaigns.push(camp);
+  } else {
+    appState.campaigns.push(camp);
+  }
+  saveAppState();
+  closeModal('modalCampaign');
+  renderCampaignList();
+}
+function deleteCampaign(id) {
+  if (!confirm('Usunąć kampanię i wszystkie jej wpisy?')) return;
+  appState.campaigns = appState.campaigns.filter(c=>c.id!==id);
+  appState.entries   = appState.entries.filter(e=>e.campaignId!==id);
+  saveAppState();
+  renderCampaignList();
+}
+function archiveCampaign(id) {
+  const c = appState.campaigns.find(x=>x.id===id);
+  if (c) { c.status = c.status==='archived'?'active':'archived'; saveAppState(); renderCampaignList(); }
+}
+
+function renderCampaignList() {
+  const el = document.getElementById('campaignList');
+  if (!appState.campaigns.length) {
+    el.innerHTML = `<div style="grid-column:span 3;text-align:center;padding:60px 20px;color:var(--text2);">
+      <div style="font-size:40px;margin-bottom:12px;opacity:.3;">📣</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:8px;color:var(--text3);">Brak kampanii</div>
+      <div style="font-size:13px;margin-bottom:20px;">Dodaj pierwszą kampanię żeby zacząć śledzić wyniki</div>
+      <button class="btn btn-primary" onclick="openAddCampaign()">+ Nowa kampania</button>
+    </div>`;
+    return;
+  }
+  el.innerHTML = appState.campaigns.map(c => {
+    const entries = appState.entries.filter(e=>e.campaignId===c.id);
+    const last7   = getLastNEntries(entries, 7);
+    const wSpend  = last7.reduce((s,e)=>s+e.spend,0);
+    const wRev    = last7.reduce((s,e)=>s+e.revenue,0);
+    const wROAS   = wSpend>0?wRev/wSpend:0;
+    const wPurch  = last7.reduce((s,e)=>s+e.purchases,0);
+    const margin  = getMargin();
+    const wProfit = margin ? (wPurch*margin)-wSpend : null;
+    const isArch  = c.status==='archived';
+    return `<div class="campaign-card${isArch?' opacity-50':''}" onclick="openCampaignDetail('${c.id}')">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;">
+        <div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:6px;">${c.name}</div>
+          <span class="campaign-type-badge ${c.type==='CBO'?'cbo-badge':'abo-badge'}">${c.type}</span>
+          ${c.goal?`<span style="font-size:11px;color:var(--text2);margin-left:8px;">${c.goal}</span>`:''}
+        </div>
+        <div style="display:flex;gap:6px;" onclick="event.stopPropagation()">
+          <button class="btn btn-ghost btn-sm" onclick="openAddCampaign('${c.id}')" style="font-size:11px;">Edytuj</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCampaign('${c.id}')" style="font-size:11px;">Usuń</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+        <div class="card-sm" style="padding:10px 12px;">
+          <div style="font-size:9px;color:var(--text2);margin-bottom:3px;">ROAS (7d)</div>
+          <div style="font-size:1.1rem;font-weight:800;color:${roasColor(wROAS)};">${wSpend>0?wROAS.toFixed(2)+'x':'—'}</div>
+        </div>
+        <div class="card-sm" style="padding:10px 12px;">
+          <div style="font-size:9px;color:var(--text2);margin-bottom:3px;">WYDATKI (7d)</div>
+          <div style="font-size:1.1rem;font-weight:800;">${wSpend>0?wSpend.toFixed(0)+' zł':'—'}</div>
+        </div>
+        <div class="card-sm" style="padding:10px 12px;">
+          <div style="font-size:9px;color:var(--text2);margin-bottom:3px;">${margin?'ZYSK (7d)':'ZAKUPY (7d)'}</div>
+          <div style="font-size:1.1rem;font-weight:800;color:${margin?(wProfit>=0?'var(--green)':'var(--red)'):'var(--text)'};">
+            ${margin?(wProfit!==null?(wProfit>=0?'+':'')+wProfit.toFixed(0)+' zł':'—'):wPurch}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text2);">
+        <span>${entries.length} wpisów${c.type==='ABO'?' · '+c.adsets.length+' adsetów':''}</span>
+        <span>Budżet: ${c.budget?c.budget+' zł/dzień':'—'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CAMPAIGN DETAIL
+// ============================================================
+function openCampaignDetail(id) {
+  currentCampaignId = id;
+  const c = appState.campaigns.find(x=>x.id===id);
+  if (!c) return;
+  document.getElementById('detailCampaignName').textContent = c.name;
+  document.getElementById('detailCampaignBadge').innerHTML = `<span class="campaign-type-badge ${c.type==='CBO'?'cbo-badge':'abo-badge'}">${c.type}</span>`;
+  document.getElementById('detailCampaignSub').textContent = [c.goal, c.budget?'Budżet: '+c.budget+' zł/dzień':''].filter(Boolean).join(' · ');
+
+  const adsetsSection = document.getElementById('detailAdsetsSection');
+  adsetsSection.style.display = c.type==='ABO'?'block':'none';
+  if (c.type==='ABO') renderDetailAdsets(c);
+
+  document.getElementById('thProfit').style.display = getMargin()?'':'none';
+
+  showPage('kampania-detail');
+  renderDetailPage();
+}
+
+function renderDetailAdsets(c) {
+  const el = document.getElementById('detailAdsetsList');
+  if (!c.adsets.length) {
+    el.innerHTML = '<div style="color:var(--text2);font-size:13px;">Brak adsetów — dodaj pierwszy</div>';
+    return;
+  }
+  el.innerHTML = c.adsets.map(a => {
+    const entries = appState.entries.filter(e=>e.adsetId===a.id);
+    return `<div class="adset-item">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="adset-dot"></div>
+        <div>
+          <div style="font-size:13px;font-weight:600;">${a.name}</div>
+          <div style="font-size:11px;color:var(--text2);">${a.budget?a.budget+' zł/dzień':'—'}${a.note?' · '+a.note:''} · ${entries.length} wpisów</div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteAdset('${c.id}','${a.id}')">Usuń</button>
+    </div>`;
+  }).join('');
+}
+
+function prefillAdsetBudgetModal() {
+  const c = appState.campaigns.find(x=>x.id===currentCampaignId);
+  const adsetId = document.getElementById('mEntryAdset').value;
+  if (adsetId && c) {
+    const adset = c.adsets.find(a=>a.id===adsetId);
+    if (adset?.budget) document.getElementById('mEntryBudget').value = adset.budget;
+  } else if (c) {
+    document.getElementById('mEntryBudget').value = c.budget || '';
+  }
+}
+
+function openAddAdset() {
+  ['adsetName','adsetBudget','adsetNote'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modalAdset').style.display = 'flex';
+}
+function saveAdset() {
+  const name = document.getElementById('adsetName').value.trim();
+  if (!name) { document.getElementById('adsetName').focus(); return; }
+  const c = appState.campaigns.find(x=>x.id===currentCampaignId);
+  if (!c) return;
+  c.adsets.push({
+    id: 'a_'+Date.now(),
+    name,
+    budget: parseFloat(document.getElementById('adsetBudget').value)||0,
+    note: document.getElementById('adsetNote').value.trim(),
+  });
+  saveAppState();
+  closeModal('modalAdset');
+  renderDetailAdsets(c);
+}
+function deleteAdset(campId, adsetId) {
+  if (!confirm('Usunąć adset?')) return;
+  const c = appState.campaigns.find(x=>x.id===campId);
+  if (c) c.adsets = c.adsets.filter(a=>a.id!==adsetId);
+  saveAppState();
+  renderDetailAdsets(c);
+}
+
+function updateRevenueHint() {
+  const sell = appState.product.sell || 0;
+  const purch = parseInt(document.getElementById('mEntryPurch').value) || 0;
+  const hint = document.getElementById('mRevenueHint');
+  if (sell > 0 && hint) {
+    const revenue = document.getElementById('mEntryRevenue').value;
+    if (!revenue && purch > 0) {
+      hint.textContent = `Auto: ${purch} × ${sell} zł = ${(purch*sell).toFixed(2)} zł`;
+      hint.style.display = 'block';
+    } else if (!revenue) {
+      hint.textContent = `Puste = auto z ${sell} zł/szt.`;
+      hint.style.display = 'block';
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+}
+
+function openAddEntryForCampaign() {
+  const c = appState.campaigns.find(x=>x.id===currentCampaignId);
+  if (!c) return;
+  document.getElementById('mEntryDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('modalEntryCampaignName').textContent = c.name + ' · ' + c.type;
+  const adsetWrap = document.getElementById('mEntryAdsetWrap');
+  if (c.type==='ABO' && c.adsets.length>0) {
+    adsetWrap.style.display = 'block';
+    const sel = document.getElementById('mEntryAdset');
+    sel.innerHTML = '<option value="">— Cała kampania —</option>' + c.adsets.map(a=>`<option value="${a.id}">${a.name} (${a.budget?a.budget+' zł/dzień':'—'})</option>`).join('');
+    sel.onchange = prefillAdsetBudgetModal;
+  } else {
+    adsetWrap.style.display = 'none';
+  }
+  ['mEntrySpend','mEntryImpr','mEntryClicks','mEntryCart','mEntryPurch','mEntryRevenue','mEntryFreq'].forEach(id=>document.getElementById(id).value='');
+  // Pre-fill budget from campaign level
+  document.getElementById('mEntryBudget').value = c.budget || '';
+  // Hook up revenue hint
+  document.getElementById('mEntryPurch').oninput = updateRevenueHint;
+  document.getElementById('mEntryRevenue').oninput = updateRevenueHint;
+  const hint = document.getElementById('mRevenueHint');
+  if (hint) hint.style.display = 'none';
+  updateRevenueHint();
+  document.getElementById('modalEntry').style.display = 'flex';
+}
+
+function saveModalEntry() {
+  const date = document.getElementById('mEntryDate').value;
+  const spend = parseFloat(document.getElementById('mEntrySpend').value)||0;
+  if (!date||!spend) { alert('Wypełnij datę i wydatki'); return; }
+  const adsetId = document.getElementById('mEntryAdset')?.value || null;
+  const purch   = parseInt(document.getElementById('mEntryPurch').value)||0;
+  const revRaw  = parseFloat(document.getElementById('mEntryRevenue').value);
+  const revenue = isNaN(revRaw)?purch*(appState.product.sell||0):revRaw;
+  const entry = {
+    id: 'e_'+Date.now(),
+    date, campaignId:currentCampaignId, adsetId:adsetId||null,
+    spend,
+    impressions: parseInt(document.getElementById('mEntryImpr').value)||0,
+    clicks:      parseInt(document.getElementById('mEntryClicks').value)||0,
+    addToCart:   parseInt(document.getElementById('mEntryCart').value)||0,
+    purchases:   purch,
+    revenue,
+    frequency:   parseFloat(document.getElementById('mEntryFreq').value)||0,
+    budget:      parseFloat(document.getElementById('mEntryBudget').value)||0,
+  };
+  appState.entries = appState.entries.filter(e=>!(e.date===date&&e.campaignId===currentCampaignId&&(e.adsetId||null)===(adsetId||null)));
+  appState.entries.push(entry);
+  appState.entries.sort((a,b)=>b.date.localeCompare(a.date));
+  saveAppState();
+  closeModal('modalEntry');
+  renderDetailPage();
+}
+
+// ============================================================
+// WPIS FORM (standalone)
+// ============================================================
+function initWpisForm() {
+  document.getElementById('wpisDate').value = new Date().toISOString().split('T')[0];
+  const sel = document.getElementById('wpisCampaign');
+  sel.innerHTML = '<option value="">Wybierz kampanię</option>' + appState.campaigns.map(c=>`<option value="${c.id}">${c.name} (${c.type})</option>`).join('');
+}
+function onWpisCampaignChange() {
+  const campId = document.getElementById('wpisCampaign').value;
+  const c = appState.campaigns.find(x=>x.id===campId);
+  const wrap = document.getElementById('wpisAdsetWrap');
+  if (c?.type==='ABO' && c.adsets.length>0) {
+    wrap.style.display = 'block';
+    const sel = document.getElementById('wpisAdset');
+    sel.innerHTML = '<option value="">— Cała kampania —</option>' + c.adsets.map(a=>`<option value="${a.id}">${a.name} (${a.budget?a.budget+' zł/dzień':'—'})</option>`).join('');
+    sel.onchange = () => {
+      const aid = sel.value;
+      const adset = c.adsets.find(a=>a.id===aid);
+      document.getElementById('wpisBudget').value = adset?.budget || c.budget || '';
+    };
+  } else {
+    wrap.style.display='none';
+  }
+  // Pre-fill campaign budget
+  if (c?.budget) document.getElementById('wpisBudget').value = c.budget;
+}
+function saveWpis() {
+  const campId = document.getElementById('wpisCampaign').value;
+  const date   = document.getElementById('wpisDate').value;
+  const spend  = parseFloat(document.getElementById('wpisSpend').value)||0;
+  if (!campId||!date||!spend) { alert('Wypełnij: kampanię, datę i wydatki'); return; }
+  const purch   = parseInt(document.getElementById('wpisPurch').value)||0;
+  const revRaw  = parseFloat(document.getElementById('wpisRevenue').value);
+  const revenue = isNaN(revRaw)?purch*(appState.product.sell||0):revRaw;
+  const adsetId = document.getElementById('wpisAdset')?.value||null;
+  const entry = {
+    id:'e_'+Date.now(), date, campaignId:campId, adsetId:adsetId||null,
+    spend,
+    impressions: parseInt(document.getElementById('wpisImpr').value)||0,
+    clicks:      parseInt(document.getElementById('wpisClicks').value)||0,
+    addToCart:   parseInt(document.getElementById('wpisCart').value)||0,
+    purchases:   purch,
+    revenue,
+    frequency:   parseFloat(document.getElementById('wpisFreq').value)||0,
+    budget:      parseFloat(document.getElementById('wpisBudget').value)||0,
+  };
+  appState.entries = appState.entries.filter(e=>!(e.date===date&&e.campaignId===campId&&(e.adsetId||null)===(adsetId||null)));
+  appState.entries.push(entry);
+  appState.entries.sort((a,b)=>b.date.localeCompare(a.date));
+  saveAppState();
+  clearWpisForm();
+  alert('Wpis zapisany!');
+}
+function clearWpisForm() {
+  ['wpisSpend','wpisBudget','wpisImpr','wpisClicks','wpisCart','wpisPurch','wpisRevenue','wpisFreq'].forEach(id=>document.getElementById(id).value='');
+}
+
+// ============================================================
+// METRICS
+// ============================================================
+function calcM(e) {
+  const margin = getMargin();
+  return {
+    roas:   e.spend>0?e.revenue/e.spend:0,
+    cpa:    e.purchases>0?e.spend/e.purchases:null,
+    ctr:    e.impressions>0?(e.clicks/e.impressions)*100:0,
+    cpc:    e.clicks>0?e.spend/e.clicks:null,
+    cpm:    e.impressions>0?(e.spend/e.impressions)*1000:0,
+    cvr:    e.addToCart>0?(e.purchases/e.addToCart)*100:0,
+    profit: margin!==null?(e.purchases*margin)-e.spend:null,
+  };
+}
+function roasColor(r)  { return r>=3?'#10b981':r>=2?'#22c55e':r>=1.5?'#f59e0b':'#ef4444'; }
+function cpaColor(c)   { const be=getBreakevenCPA(); if(c===null||be===null) return 'var(--text2)'; if(c<be*.7) return '#10b981'; if(c<=be) return '#22c55e'; if(c<=be*1.5) return '#f59e0b'; return '#ef4444'; }
+function ctrColor(c)   { return c>=3?'#10b981':c>=1?'#f59e0b':'#ef4444'; }
+function getLastNEntries(entries, n) {
+  if (!n) return entries;
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-n);
+  return entries.filter(e=>e.date>=cutoff.toISOString().split('T')[0]);
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const allEntries = appState.entries;
+  const last7 = getLastNEntries(allEntries, 7);
+  const last30 = getLastNEntries(allEntries, 30);
+  const margin = getMargin();
+
+  const tSpend  = last7.reduce((s,e)=>s+e.spend,0);
+  const tRev    = last7.reduce((s,e)=>s+e.revenue,0);
+  const tPurch  = last7.reduce((s,e)=>s+e.purchases,0);
+  const tClicks = last7.reduce((s,e)=>s+e.clicks,0);
+  const tImpr   = last7.reduce((s,e)=>s+e.impressions,0);
+  const avgROAS = tSpend>0?tRev/tSpend:0;
+  const avgCPA  = tPurch>0?tSpend/tPurch:null;
+  const tProfit = margin!==null?(tPurch*margin)-tSpend:null;
+
+  document.getElementById('dashSub').textContent = appState.campaigns.length
+    ? `Ostatnie 7 dni · ${appState.campaigns.length} kampanii`
+    : 'Zacznij od dodania kampanii i wpisania danych';
+
+  // Onboarding: prompt if no product data yet
+  const existingBanner = document.getElementById('productSetupBanner');
+  if (existingBanner) existingBanner.remove();
+  if (!appState.product.sell) {
+    const banner = document.createElement('div');
+    banner.id = 'productSetupBanner';
+    banner.style.cssText = 'margin:0 28px 18px;padding:14px 18px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:14px;';
+    banner.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">
+      <span style="font-size:18px;">💡</span>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:2px;">Skonfiguruj produkt i marżę</div>
+        <div style="font-size:11px;color:var(--text2);">Podaj cenę sprzedaży i koszt produktu → system sam policzy zysk, breakeven CPA i wartość zakupów.</div>
+      </div>
+    </div>
+    <button class="btn btn-sm" style="background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3);white-space:nowrap;" onclick="showPage('ustawienia')">Ustaw teraz →</button>`;
+    const kpiEl = document.getElementById('dashKPI').parentElement;
+    kpiEl.insertBefore(banner, document.getElementById('dashKPI'));
+  }
+
+  const kpis = [
+    {l:'ROAS (7d)',   v:tSpend>0?avgROAS.toFixed(2)+'x':'—', c:roasColor(avgROAS), s:`${appState.campaigns.filter(c=>c.status==='active').length} aktywnych kampanii`},
+    {l:'Wydatki (7d)',v:tSpend>0?tSpend.toFixed(0)+' zł':'—', c:'var(--text)', s:`śred. ${tSpend>0?(tSpend/7).toFixed(0):0} zł/dzień`},
+    {l:'Zakupy (7d)', v:tPurch, c:'var(--text)', s:`CPA: ${avgCPA!==null?avgCPA.toFixed(0)+' zł':'—'}`},
+    {l:'CTR śred.',   v:tImpr>0&&tClicks>0?((tClicks/tImpr)*100).toFixed(2)+'%':'—', c:ctrColor(tImpr>0?tClicks/tImpr*100:0), s:`${tClicks} kliknięć`},
+    {l:margin?'Zysk (7d)':'Przychód (7d)', v:margin!==null?(tProfit>=0?'+':'')+tProfit.toFixed(0)+' zł':tRev.toFixed(0)+' zł', c:margin!==null?(tProfit>=0?'var(--green)':'var(--red)'):'var(--text)', s:margin?`marża: ${margin.toFixed(0)} zł`:'Dodaj marżę w Ustawieniach'},
+  ];
+  document.getElementById('dashKPI').innerHTML = kpis.map(k=>`<div class="card" style="padding:18px 20px;">
+    <div class="m-lbl">${k.l}</div>
+    <div class="m-val" style="color:${k.c};">${k.v}</div>
+    <div class="m-sub">${k.s}</div>
+  </div>`).join('');
+
+  // Dashboard charts
+  renderDashCharts(last30);
+
+  // Recent campaigns
+  const dashCamps = document.getElementById('dashCampaigns');
+  if (!appState.campaigns.length) {
+    dashCamps.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text2);font-size:13px;">Brak kampanii — <button class="btn btn-ghost btn-sm" onclick="openAddCampaign()">+ Dodaj pierwszą</button></div>';
+    return;
+  }
+  dashCamps.innerHTML = appState.campaigns.slice(0,4).map(c=>{
+    const ents = appState.entries.filter(e=>e.campaignId===c.id);
+    const l7   = getLastNEntries(ents,7);
+    const sp   = l7.reduce((s,e)=>s+e.spend,0);
+    const rv   = l7.reduce((s,e)=>s+e.revenue,0);
+    const roas = sp>0?rv/sp:0;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="openCampaignDetail('${c.id}')">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="campaign-type-badge ${c.type==='CBO'?'cbo-badge':'abo-badge'}" style="font-size:10px;">${c.type}</span>
+        <span style="font-size:13px;font-weight:600;">${c.name}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:20px;">
+        <span style="font-size:12px;color:var(--text2);">${sp>0?sp.toFixed(0)+' zł':''}</span>
+        <span style="font-size:13px;font-weight:700;color:${roasColor(roas)};">${sp>0?roas.toFixed(2)+'x':'—'}</span>
+        <span style="font-size:12px;color:var(--text2);">→</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashCharts(entries30) {
+  const byDate = {};
+  entries30.forEach(e => {
+    if (!byDate[e.date]) byDate[e.date]={ spend:0, revenue:0, purchases:0 };
+    byDate[e.date].spend   += e.spend;
+    byDate[e.date].revenue += e.revenue;
+    byDate[e.date].purchases += e.purchases;
+  });
+  const dates  = Object.keys(byDate).sort().slice(-30);
+  const margin = getMargin();
+  const roas   = dates.map(d => byDate[d].spend>0?+(byDate[d].revenue/byDate[d].spend).toFixed(2):0);
+  const profit = dates.map(d => margin!==null?(byDate[d].purchases*margin)-byDate[d].spend:byDate[d].revenue-byDate[d].spend);
+  const labels = dates.map(d=>d.slice(5));
+  const base = {
+    responsive:true,
+    plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#14141f',borderColor:'#2a2a3e',borderWidth:1,titleColor:'#fff',bodyColor:'#9898b8',padding:9} },
+    scales:{ x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#52526a',font:{size:9}}}, y:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#52526a',font:{size:9}}} }
+  };
+  if(chartDashROAS){chartDashROAS.destroy();chartDashROAS=null;}
+  if(chartDashProfit){chartDashProfit.destroy();chartDashProfit=null;}
+  chartDashROAS = new Chart(document.getElementById('chartDashROAS'),{type:'line',data:{labels,datasets:[
+    {data:roas,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,.07)',fill:true,tension:.35,pointRadius:2,borderWidth:2},
+    {data:Array(labels.length).fill(2),borderColor:'rgba(16,185,129,.3)',borderDash:[4,4],pointRadius:0,fill:false,borderWidth:1}
+  ]},options:{...base}});
+  chartDashProfit = new Chart(document.getElementById('chartDashProfit'),{type:'bar',data:{labels,datasets:[
+    {data:profit,backgroundColor:profit.map(v=>v>=0?'rgba(16,185,129,.5)':'rgba(239,68,68,.5)'),borderRadius:4,borderSkipped:false}
+  ]},options:{...base}});
+}
+
+// ============================================================
+// DETAIL PAGE
+// ============================================================
+function renderDetailPage() {
+  const entries = appState.entries.filter(e=>e.campaignId===currentCampaignId);
+  const last7   = getLastNEntries(entries,7);
+  const margin  = getMargin();
+  const beCP    = getBreakevenCPA();
+
+  // KPI
+  const last = entries[0];
+  const strip = document.getElementById('detailKPI');
+  if (!entries.length) {
+    strip.innerHTML = `<div style="grid-column:span 6;text-align:center;padding:32px;color:var(--text2);font-size:13px;">Brak wpisów — dodaj pierwszy wpis</div>`;
+    document.getElementById('detailFeedbackContent').innerHTML = '';
+    return;
+  }
+  // For ABO: aggregate ALL adset entries for the latest date → correct "dziś" KPI
+  const latestDate = entries[0]?.date;
+  const todayEntries = entries.filter(e => e.date === latestDate);
+  const last = todayEntries.reduce((agg, e) => ({
+    date: e.date,
+    spend:       agg.spend       + e.spend,
+    impressions: agg.impressions + e.impressions,
+    clicks:      agg.clicks      + e.clicks,
+    addToCart:   agg.addToCart   + e.addToCart,
+    purchases:   agg.purchases   + e.purchases,
+    revenue:     agg.revenue     + e.revenue,
+    frequency:   agg.frequency   + e.frequency,
+    budget:      agg.budget      + e.budget,
+  }), {date:'',spend:0,impressions:0,clicks:0,addToCart:0,purchases:0,revenue:0,frequency:0,budget:0});
+  if (todayEntries.length > 1) last.frequency = last.frequency / todayEntries.length;
+  const m = calcM(last);
+  const w = {
+    spend:  last7.reduce((s,e)=>s+e.spend,0),
+    rev:    last7.reduce((s,e)=>s+e.revenue,0),
+    purch:  last7.reduce((s,e)=>s+e.purchases,0),
+    profit: margin!==null?last7.reduce((s,e)=>s+(e.purchases*margin)-e.spend,0):null,
+  };
+  const wROAS = w.spend>0?w.rev/w.spend:0;
+  const kpis = [
+    {l:'ROAS (dziś)',  v:m.roas.toFixed(2)+'x', c:roasColor(m.roas), s:`7d: ${wROAS.toFixed(2)}x`},
+    {l:'CPA (dziś)',   v:m.cpa!==null?m.cpa.toFixed(0)+' zł':'— zł', c:cpaColor(m.cpa), s:beCP?`breakeven: ${beCP.toFixed(0)} zł`:'Dodaj marżę'},
+    {l:'Wydatki',      v:last.spend.toFixed(0)+' zł', c:'var(--text)', s:`7d: ${w.spend.toFixed(0)} zł`},
+    {l:'CTR',          v:m.ctr.toFixed(2)+'%', c:ctrColor(m.ctr), s:`CPC: ${m.cpc!==null?m.cpc.toFixed(2)+' zł':'—'}`},
+    {l:'CPM',          v:m.cpm.toFixed(0)+' zł', c:'var(--text)', s:`freq: ${last.frequency>0?last.frequency.toFixed(1):'—'}`},
+    {l:margin?'Zysk':'Zakupy', v:margin!==null?(m.profit>=0?'+':'')+m.profit.toFixed(0)+' zł':last.purchases, c:margin!==null?(m.profit>=0?'var(--green)':'var(--red)'):'var(--text)', s:`7d: ${w.profit!==null?(w.profit>=0?'+':'')+w.profit.toFixed(0)+' zł':w.purch+' szt.'}`},
+  ];
+  strip.innerHTML = kpis.map(k=>`<div class="card" style="padding:16px 18px;">
+    <div class="m-lbl">${k.l}</div>
+    <div class="m-val" style="font-size:1.5rem;color:${k.c};">${k.v}</div>
+    <div class="m-sub">${k.s}</div>
+  </div>`).join('');
+
+  renderDetailFeedback(last, m, beCP);
+  renderDetailCharts(entries);
+  renderDetailTable(entries);
+}
+
+function renderDetailFeedback(last, m, beCP) {
+  const fb = [];
+  if (m.roas>=3)       fb.push({t:'good',i:'↑',ti:`ROAS ${m.roas.toFixed(2)}x — Skaluj`,tx:'Wyniki rewelacyjne. Zwiększ budżet o 20-30% i obserwuj 2-3 dni.'});
+  else if (m.roas>=2)  fb.push({t:'good',i:'✓',ti:`ROAS ${m.roas.toFixed(2)}x — Zarabiasz`,tx:'Dobry wynik. Możesz powoli zwiększać budżet.'});
+  else if (m.roas>=1.5) fb.push({t:'warn',i:'!',ti:`ROAS ${m.roas.toFixed(2)}x — Przy granicy`,tx:'Kampania ledwo zarabia. Sprawdź kreacje i targetowanie.'});
+  else if (m.roas>0)   fb.push({t:'bad',i:'✕',ti:`ROAS ${m.roas.toFixed(2)}x — Strata`,tx:'Kampania prawdopodobnie traci pieniądze. Wstrzymaj lub zmień kreacje.'});
+
+  if (m.cpa!==null && beCP) {
+    if (m.cpa<beCP*.7)    fb.push({t:'good',i:'$',ti:`CPA ${m.cpa.toFixed(0)} zł — Rewelacja`,tx:`Daleko poniżej breakeven (${beCP.toFixed(0)} zł). Skaluj.`});
+    else if (m.cpa<=beCP) fb.push({t:'good',i:'$',ti:`CPA ${m.cpa.toFixed(0)} zł — Zysk`,tx:`Poniżej breakeven ${beCP.toFixed(0)} zł. Kampania zarabia.`});
+    else                  fb.push({t:'bad',i:'$',ti:`CPA ${m.cpa.toFixed(0)} zł — Nad breakeven`,tx:`Tracisz ${(m.cpa-beCP).toFixed(0)} zł na każdej sprzedaży.`});
+  }
+
+  if (m.ctr>0) {
+    if (m.ctr>=3)      fb.push({t:'good',i:'→',ti:`CTR ${m.ctr.toFixed(2)}% — Kreacja mocna`,tx:'Adsy zatrzymują scrollowanie.'});
+    else if (m.ctr>=1) fb.push({t:'info',i:'→',ti:`CTR ${m.ctr.toFixed(2)}% — CTR ok`,tx:'Przeciętny wynik. Testuj nowe hooki.'});
+    else               fb.push({t:'bad',i:'→',ti:`CTR ${m.ctr.toFixed(2)}% — Słabe kreacje`,tx:'Poniżej 1% — zmień adsy.'});
+  }
+  if (last.frequency>=4)    fb.push({t:'bad',i:'⟳',ti:`Freq. ${last.frequency.toFixed(1)} — Audience fatigue`,tx:'Za często trafiacie do tych samych osób. Zmień kreacje lub poszerzaj audience.'});
+  else if (last.frequency>=2.5) fb.push({t:'warn',i:'⟳',ti:`Freq. ${last.frequency.toFixed(1)} — Monitoruj`,tx:'Zbliżasz się do nasycenia. Przygotuj nowe kreacje.'});
+
+  document.getElementById('detailFeedbackContent').innerHTML = fb.length
+    ? fb.map(f=>`<div class="fb fb-${f.t==='good'?'good':f.t==='bad'?'bad':f.t==='warn'?'warn':'info'}">
+        <div style="font-size:14px;font-weight:700;min-width:16px;">${f.i}</div>
+        <div><div style="font-size:12px;font-weight:600;margin-bottom:2px;">${f.ti}</div>
+        <div style="font-size:11px;color:var(--text3);line-height:1.5;">${f.tx}</div></div>
+      </div>`).join('')
+    : '<div style="color:var(--text2);font-size:13px;">Brak danych z ostatniego dnia.</div>';
+}
+
+function renderDetailCharts(entries) {
+  const items = [...entries].slice(0,30).reverse();
+  const labels = items.map(e=>e.date.slice(5));
+  const roas   = items.map(e=>+calcM(e).roas.toFixed(2));
+  const cpa    = items.map(e=>{ const m=calcM(e); return m.cpa!==null?+m.cpa.toFixed(0):null; });
+  const margin = getMargin();
+  const beCP   = getBreakevenCPA();
+  const profit = items.map(e=>+calcM(e).profit?.toFixed(0)||+(e.revenue-e.spend).toFixed(0));
+  const base = {
+    responsive:true,
+    plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#14141f',borderColor:'#2a2a3e',borderWidth:1,titleColor:'#fff',bodyColor:'#9898b8',padding:8} },
+    scales:{ x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#52526a',font:{size:9}}}, y:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#52526a',font:{size:9}}} }
+  };
+  if(chartDetailROAS){chartDetailROAS.destroy();chartDetailROAS=null;}
+  if(chartDetailCPA){chartDetailCPA.destroy();chartDetailCPA=null;}
+  if(chartDetailProfit){chartDetailProfit.destroy();chartDetailProfit=null;}
+  chartDetailROAS = new Chart(document.getElementById('chartDetailROAS'),{type:'line',data:{labels,datasets:[
+    {data:roas,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,.08)',fill:true,tension:.35,pointRadius:2,borderWidth:2},
+    {data:Array(labels.length).fill(2),borderColor:'rgba(16,185,129,.3)',borderDash:[4,4],pointRadius:0,fill:false,borderWidth:1}
+  ]},options:{...base}});
+  chartDetailCPA = new Chart(document.getElementById('chartDetailCPA'),{type:'bar',data:{labels,datasets:[
+    {data:cpa,backgroundColor:cpa.map(v=>v!==null&&beCP&&v<=beCP?'rgba(16,185,129,.5)':'rgba(239,68,68,.5)'),borderRadius:3,borderSkipped:false}
+  ]},options:{...base}});
+  chartDetailProfit = new Chart(document.getElementById('chartDetailProfit'),{type:'bar',data:{labels,datasets:[
+    {data:profit,backgroundColor:profit.map(v=>v>=0?'rgba(16,185,129,.5)':'rgba(239,68,68,.5)'),borderRadius:3,borderSkipped:false}
+  ]},options:{...base}});
+}
+
+function renderDetailTable(allEntries) {
+  const entries = detailRange===0?allEntries:getLastNEntries(allEntries,detailRange);
+  const tbody   = document.getElementById('detailTable');
+  const margin  = getMargin();
+  const beCP    = getBreakevenCPA();
+  const c       = appState.campaigns.find(x=>x.id===currentCampaignId);
+  if (!entries.length) { tbody.innerHTML=`<tr><td colspan="15" style="text-align:center;padding:28px;color:var(--text2);">Brak wpisów</td></tr>`; return; }
+  tbody.innerHTML = entries.map(e=>{
+    const m = calcM(e);
+    const adsetName = e.adsetId ? (c?.adsets.find(a=>a.id===e.adsetId)?.name||'—') : '—';
+    const statusBadge = m.roas>=2?'<span class="badge badge-green">zysk</span>':m.roas>=1.5?'<span class="badge badge-yellow">ok</span>':'<span class="badge badge-red">strata</span>';
+    return `<tr>
+      <td style="font-weight:500;">${e.date}</td>
+      <td style="color:var(--text2);font-size:11px;">${adsetName}</td>
+      <td>${e.spend.toFixed(0)} zł</td>
+      <td>${e.revenue.toFixed(0)} zł</td>
+      <td style="color:${roasColor(m.roas)};font-weight:700;">${m.roas.toFixed(2)}x</td>
+      <td style="color:${cpaColor(m.cpa)};">${m.cpa!==null?m.cpa.toFixed(0)+' zł':'—'}</td>
+      <td style="color:${ctrColor(m.ctr)};">${m.ctr.toFixed(2)}%</td>
+      <td>${m.cpc!==null?m.cpc.toFixed(2)+' zł':'—'}</td>
+      <td>${m.cpm.toFixed(0)} zł</td>
+      <td>${e.purchases}</td>
+      <td>${e.addToCart||'—'}</td>
+      <td>${e.frequency>0?e.frequency.toFixed(1):'—'}</td>
+      ${margin!==null?`<td style="color:${m.profit>=0?'var(--green)':'var(--red)'};font-weight:600;">${m.profit>=0?'+':''}${m.profit.toFixed(0)} zł</td>`:''}
+      <td>${statusBadge}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteEntry('${e.id}')">×</button></td>
+    </tr>`;
+  }).join('');
+}
+function setDetailRange(n) {
+  detailRange=n;
+  ['dtab30','dtab7','dtabAll'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById(n===30?'dtab30':n===7?'dtab7':'dtabAll').classList.add('active');
+  const entries = appState.entries.filter(e=>e.campaignId===currentCampaignId);
+  renderDetailTable(entries);
+}
+function deleteEntry(id) {
+  if(!confirm('Usunąć wpis?')) return;
+  appState.entries=appState.entries.filter(e=>e.id!==id);
+  saveAppState();
+  renderDetailPage();
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function closeModal(id) { document.getElementById(id).style.display='none'; }
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) closeModal(m.id); });
+});
+
+// ============================================================
+// AUTH PARTICLE CANVAS
+// ============================================================
+(function() {
+  const canvas = document.getElementById('authCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, particles=[], mouse={x:-999,y:-999};
+  function resize() { W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+  resize();
+  window.addEventListener('resize',resize);
+  for(let i=0;i<70;i++) particles.push({ x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight, vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3, r:Math.random()*1.5+.5 });
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>W) p.vx*=-1;
+      if(p.y<0||p.y>H) p.vy*=-1;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(139,131,255,.4)'; ctx.fill();
+    });
+    particles.forEach((p,i)=>{
+      particles.slice(i+1).forEach(q=>{
+        const dx=p.x-q.x, dy=p.y-q.y, dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<120) {
+          ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y);
+          ctx.strokeStyle=`rgba(108,99,255,${(1-dist/120)*.15})`; ctx.lineWidth=.8; ctx.stroke();
+        }
+      });
+      const mx=p.x-mouse.x, my=p.y-mouse.y, md=Math.sqrt(mx*mx+my*my);
+      if(md<150) { ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(mouse.x,mouse.y); ctx.strokeStyle=`rgba(255,101,132,${(1-md/150)*.2})`; ctx.lineWidth=.8; ctx.stroke(); }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+  document.getElementById('authScreen').addEventListener('mousemove',e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+})();
+
+// Cursor glow
+document.addEventListener('mousemove', e => {
+  const g = document.getElementById('cursorGlow');
+  g.style.left = e.clientX+'px'; g.style.top = e.clientY+'px';
+});
+
+// Auto-login if user already has a saved session
+(function() {
+  try {
+    const s = localStorage.getItem('kalkulatormeta_v1');
+    if (s) {
+      const p = JSON.parse(s);
+      if (p && p.user && p.user.name && p.user.name !== 'Demo') {
+        showApp();
+      }
+    }
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
